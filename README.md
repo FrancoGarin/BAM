@@ -1,4 +1,5 @@
 # Best-fit Assessment for Models (BAM)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24976238.svg)](https://doi.org/10.5281/zenodo.24976238)
 
 **Version 1.0.0 — original implementation (historical release).**
 
