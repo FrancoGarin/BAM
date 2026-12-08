@@ -1,41 +1,206 @@
 name: Sync BAM laboratory fork
 
-'on':
+on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional published release tag, e.g. v1.1.0; blank = main only'
+        type: string
+        required: false
+        default: ''
+      dry_run:
+        description: 'Check only (no writes to the laboratory repository)'
+        type: boolean
+        required: true
+        default: true
 
-permissions: {}
-
-concurrency:
-  group: bam-lab-fork-sync
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
   sync:
-    if: ${{ github.repository == vars.BAM_CANONICAL_REPO && vars.BAM_LAB_REPO != '' && github.ref == 'refs/heads/main' }}
+    # Never run the synchronization job in a fork or on a manual non-main ref.
+    if: >-
+      github.repository == 'FrancoGarin/BAM' &&
+      (github.event_name == 'release' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Merge upstream main into laboratory fork
+      - name: Synchronize main and optionally mirror a published release
         env:
-          GH_TOKEN: ${{ secrets.LAB_SYNC_TOKEN }}
+          SOURCE_TOKEN: ${{ github.token }}
+          LAB_TOKEN: ${{ secrets.LAB_SYNC_TOKEN }}
+          CANONICAL_REPOSITORY: ${{ vars.BAM_CANONICAL_REPO }}
           LAB_REPOSITORY: ${{ vars.BAM_LAB_REPO }}
-          CANONICAL_REPOSITORY: ${{ github.repository }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
-          set -euo pipefail
-          if [[ -z "$GH_TOKEN" ]]; then
-            echo 'LAB_SYNC_TOKEN is missing.' >&2
-            exit 1
-          fi
-          if [[ ! "$LAB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-            echo 'Invalid BAM_LAB_REPO; expected owner/repository.' >&2
-            exit 1
-          fi
-          parent=$(gh api "repos/$LAB_REPOSITORY" --jq '.parent.full_name // ""')
-          if [[ "${parent,,}" != "${CANONICAL_REPOSITORY,,}" ]]; then
-            echo 'Target is not a direct fork of the canonical repository.' >&2
-            exit 1
-          fi
-          gh api --method POST "repos/$LAB_REPOSITORY/merge-upstream" -f branch=main
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.request
+
+          SOURCE = 'FrancoGarin/BAM'
+          LAB = 'USF-Volcanology-Lab/BAM'
+          DOI = 'https://doi.org/10.5281/zenodo.24976238'
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
+
+          def api(repo, path='', *, method='GET', data=None, missing_ok=False):
+              # Only the two fixed repositories, via the official GitHub API.
+              if repo not in (SOURCE, LAB):
+                  raise RuntimeError('Unexpected repository.')
+              token = os.environ['SOURCE_TOKEN' if repo == SOURCE else 'LAB_TOKEN']
+              if method != 'GET' and repo != LAB:
+                  raise RuntimeError('Source repository is read-only.')
+              request = urllib.request.Request(
+                  'https://api.github.com/repos/' + repo + path,
+                  data=None if data is None else json.dumps(data).encode(),
+                  headers={'Authorization': 'Bearer ' + token,
+                           'Accept': 'application/vnd.github+json',
+                           'Content-Type': 'application/json',
+                           'X-GitHub-Api-Version': '2022-11-28',
+                           'User-Agent': 'BAM-fork-sync'},
+                  method=method,
+              )
+              try:
+                  with opener.open(request, timeout=30) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as exc:
+                  if exc.code == 404 and missing_ok:
+                      return None
+                  # Do not print response bodies, headers or credentials.
+                  raise RuntimeError(f'GitHub API {method} failed (HTTP {exc.code}).') from None
+              except urllib.error.URLError:
+                  raise RuntimeError('GitHub API connection failed.') from None
+
+          def valid_sha(sha):
+              if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{40}', sha):
+                  raise RuntimeError('Unexpected Git object identifier.')
+              return sha
+
+          def tag_commit(repo, tag, *, missing_ok=False):
+              ref = api(repo, '/git/ref/tags/' + tag, missing_ok=missing_ok)
+              if ref is None:
+                  return None
+              if ref['ref'] != 'refs/tags/' + tag:
+                  raise RuntimeError('Unexpected tag reference.')
+              obj = ref['object']
+              # Peel annotated tags to their underlying commit.
+              for _ in range(10):
+                  sha = valid_sha(obj['sha'])
+                  if obj['type'] == 'commit':
+                      return sha
+                  if obj['type'] != 'tag':
+                      break
+                  obj = api(repo, '/git/tags/' + sha)['object']
+              raise RuntimeError('Tag does not resolve to a supported commit.')
+
+          def existing_release(tag):
+              # Include drafts; never overwrite or duplicate an existing release.
+              for page in range(1, 101):
+                  releases = api(LAB, f'/releases?per_page=100&page={page}')
+                  for release in releases:
+                      if release['tag_name'] == tag:
+                          return release
+                  if len(releases) < 100:
+                      return None
+              raise RuntimeError('Release listing exceeded safety limit.')
+
+          def main():
+              if (os.environ['GITHUB_REPOSITORY'].lower() != SOURCE.lower()
+                      or os.environ['CANONICAL_REPOSITORY'].lower() != SOURCE.lower()
+                      or os.environ['LAB_REPOSITORY'].lower() != LAB.lower()):
+                  raise RuntimeError('Repository identity or variables do not match BAM.')
+              if not os.environ.get('LAB_TOKEN') or not os.environ.get('SOURCE_TOKEN'):
+                  raise RuntimeError('Required token missing.')
+              event = os.environ['GITHUB_EVENT_NAME']
+              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
+                  payload = json.load(f)
+              if event not in ('push', 'release', 'workflow_dispatch'):
+                  raise RuntimeError('Unexpected event.')
+              if event != 'release' and os.environ['GITHUB_REF'] != 'refs/heads/main':
+                  raise RuntimeError('Only main can be synchronized.')
+              dry = event == 'workflow_dispatch' and os.environ.get('DRY_RUN', '').lower() != 'false'
+              tag = (payload['release']['tag_name'] if event == 'release'
+                     else os.environ.get('REQUESTED_TAG', '') if event == 'workflow_dispatch' else '')
+              # BAM uses simple numeric version tags (optional prerelease suffix).
+              if tag and not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', tag):
+                  raise RuntimeError('Unsupported version tag format.')
+              target = api(LAB)
+              if (not target.get('fork') or target['full_name'].lower() != LAB.lower()
+                      or target.get('parent', {}).get('full_name', '').lower() != SOURCE.lower()):
+                  raise RuntimeError('Destination is not the expected direct fork.')
+              source_release = None
+              if tag:
+                  source_release = api(SOURCE, '/releases/tags/' + tag)
+                  if source_release['tag_name'] != tag or source_release['draft']:
+                      raise RuntimeError('No matching published source release.')
+                  commit = tag_commit(SOURCE, tag)
+                  if event == 'release' and (source_release['id'] != payload['release']['id']
+                          or commit != os.environ['GITHUB_SHA']):
+                      raise RuntimeError('Source release or tag changed since the event.')
+                  lab_commit = tag_commit(LAB, tag, missing_ok=True)
+                  if lab_commit is not None and lab_commit != commit:
+                      raise RuntimeError('Existing laboratory tag points to a different commit; stopped.')
+                  previous = existing_release(tag)
+                  if previous is not None and (lab_commit != commit or previous['draft']):
+                      raise RuntimeError('Existing release is a draft or has no matching tag; stopped.')
+                  if previous is None and source_release.get('assets'):
+                      raise RuntimeError('Custom release assets require manual mirroring; stopped.')
+                  print(f'Canonical release {tag} resolves to {commit}.')
+              if dry:
+                  print('CHECK ONLY: no changes will be written.')
+              else:
+                  api(LAB, '/merge-upstream', method='POST', data={'branch': 'main'})
+                  print('Main synchronization request succeeded.')
+              if not tag:
+                  print('No release requested.')
+                  return
+              # Verify the source release commit is in the lab main history.
+              comparison = api(LAB, '/compare/' + commit + '...main')
+              if comparison['status'] not in ('ahead', 'identical'):
+                  raise RuntimeError('Release commit is not an ancestor of laboratory main; stopped.')
+              if previous is not None:
+                  print('Matching published laboratory release already exists; left untouched.')
+                  return
+              if dry:
+                  print('Would create missing tag (if needed) and publish the mirrored release.')
+                  return
+              if lab_commit is None:
+                  api(LAB, '/git/refs', method='POST', data={'ref': 'refs/tags/' + tag, 'sha': commit})
+              if tag_commit(LAB, tag) != commit or tag_commit(SOURCE, tag) != commit:
+                  raise RuntimeError('Tag verification failed; no release published.')
+              if existing_release(tag) is not None:
+                  raise RuntimeError('A release appeared during synchronization; stopped without overwriting.')
+              latest = api(SOURCE, '/releases/latest', missing_ok=True)
+              is_latest = (not source_release['prerelease'] and latest is not None
+                           and latest['id'] == source_release['id'])
+              body = (source_release.get('body') or '') + (
+                  '\n\n### Official release and citation\n\n'
+                  f'This release mirrors the official BAM {tag} release from the canonical repository:\n\n'
+                  f'https://github.com/{SOURCE}/releases/tag/{tag}\n\n'
+                  f'Permanent software archives and version-specific DOIs:\n\n{DOI}\n')
+              result = api(LAB, '/releases', method='POST', data={
+                  'tag_name': tag, 'target_commitish': commit,
+                  'name': source_release.get('name') or tag, 'body': body,
+                  'draft': False, 'prerelease': source_release['prerelease'],
+                  'make_latest': 'true' if is_latest else 'false',
+              })
+              if result['tag_name'] != tag or tag_commit(LAB, tag) != commit:
+                  raise RuntimeError('Post-publication verification failed; inspect manually.')
+              print(f'Published laboratory release {tag}.')
+
+          main()
+          PY
