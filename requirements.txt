@@ -1,5 +1,5 @@
-# Direct runtime and notebook dependencies for BAM v1.0.0.
-# Historical versions are unknown; this list is unpinned and untested.
+# Direct runtime and notebook dependencies for BAM v1.0.1.
+# Exact versions for this release are unknown; this list is unpinned and untested.
 # Tkinter/Tk must be installed separately via Python/OS or Conda.
 numpy
 matplotlib

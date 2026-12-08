@@ -1,11 +1,11 @@
-# Proposed environment, not a validated historical lock.
-# Python 3.12 is based on the original notebook's saved kernel metadata.
-name: bam-v1-0-0
+# Proposed environment for BAM v1.0.1, not a validated lock.
+# Python 3.11 is within the range stated as checked in the notebook.
+name: bam-v1-0-1
 channels:
   - conda-forge
   - nodefaults
 dependencies:
-  - python=3.12
+  - python=3.11
   - numpy
   - matplotlib
   - rasterio
