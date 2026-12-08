@@ -1,0 +1,55 @@
+# Review software authorship/order and license identifier before release.
+cff-version: 1.2.0
+message: If you use BAM, please cite the exact software release and the associated
+  scientific article.
+title: Best-fit Assessment for Models (BAM)
+type: software
+version: 1.0.0
+license: GPL-3.0-only
+authors:
+- given-names: Franco
+  family-names: Garin
+  affiliation: School of Geosciences, University of South Florida
+- given-names: Sylvain J.
+  family-names: Charbonnier
+  affiliation: School of Geosciences, University of South Florida
+- given-names: Charles B.
+  family-names: Connor
+  affiliation: School of Geosciences, University of South Florida
+- given-names: Einat
+  family-names: Lev
+  affiliation: Lamont-Doherty Earth Observatory, Columbia University
+- given-names: Samuel
+  family-names: Krasnoff
+  affiliation: Lamont-Doherty Earth Observatory, Columbia University
+- given-names: Abani
+  family-names: Patra
+  affiliation: Data Intensive Studies Center, Tufts University
+abstract: An open-source Python-based statistical tool for assessing the performance
+  of numerical models in volcanology using independent and dependent raster datasets.
+keywords:
+- volcanology
+- raster analysis
+- model assessment
+- scientific software
+references:
+- type: article
+  title: 'Best-fit Assessment for Models (BAM): an open-source Python-based statistical
+    tool for assessing the performance of numerical models in volcanology'
+  authors:
+  - given-names: Franco
+    family-names: Garin
+  - given-names: Sylvain J.
+    family-names: Charbonnier
+  - given-names: Charles B.
+    family-names: Connor
+  - given-names: Einat
+    family-names: Lev
+  - given-names: Samuel
+    family-names: Krasnoff
+  - given-names: Abani
+    family-names: Patra
+  journal: Bulletin of Volcanology
+  year: 2026
+  volume: 88
+  doi: 10.1007/s00445-026-01983-9

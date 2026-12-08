@@ -1,0 +1,49 @@
+# Notebook checkpoints and extra private notebook copies
+.ipynb_checkpoints/
+*.ipynb
+!/BAM.ipynb
+
+# Python, testing and environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+.conda/
+
+# Credentials (not an exhaustive list)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Local/private research directories
+/data/
+/private_data/
+/local_runs/
+/outputs/
+/results/
+/scratch/
+/example_project_dir/
+/example_project_output_dir/
+
+# Raw and generated files; add explicit exceptions only for approved examples
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[cC][sS][vV]
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.aux.xml
+*.ovr
+*.msk
+*.zip
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

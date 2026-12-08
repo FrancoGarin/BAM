@@ -1,0 +1,19 @@
+# Proposed environment, not a validated historical lock.
+# Python 3.12 is based on the original notebook's saved kernel metadata.
+name: bam-v1-0-0
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - numpy
+  - matplotlib
+  - rasterio
+  - scikit-image
+  - scipy
+  - pyproj
+  - affine
+  - pillow
+  - tk
+  - jupyterlab
+  - ipykernel

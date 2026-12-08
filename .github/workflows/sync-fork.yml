@@ -1,0 +1,41 @@
+name: Sync BAM laboratory fork
+
+'on':
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bam-lab-fork-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: ${{ github.repository == vars.BAM_CANONICAL_REPO && vars.BAM_LAB_REPO != '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge upstream main into laboratory fork
+        env:
+          GH_TOKEN: ${{ secrets.LAB_SYNC_TOKEN }}
+          LAB_REPOSITORY: ${{ vars.BAM_LAB_REPO }}
+          CANONICAL_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo 'LAB_SYNC_TOKEN is missing.' >&2
+            exit 1
+          fi
+          if [[ ! "$LAB_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo 'Invalid BAM_LAB_REPO; expected owner/repository.' >&2
+            exit 1
+          fi
+          parent=$(gh api "repos/$LAB_REPOSITORY" --jq '.parent.full_name // ""')
+          if [[ "${parent,,}" != "${CANONICAL_REPOSITORY,,}" ]]; then
+            echo 'Target is not a direct fork of the canonical repository.' >&2
+            exit 1
+          fi
+          gh api --method POST "repos/$LAB_REPOSITORY/merge-upstream" -f branch=main
