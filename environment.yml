@@ -1,19 +1,20 @@
-# Proposed environment for BAM v1.0.1, not a validated lock.
-# Python 3.11 is within the range stated as checked in the notebook.
-name: bam-v1-0-1
+# Proposed environment based on notebook pins; not independently solved.
+name: bam-v1-1-0
 channels:
   - conda-forge
   - nodefaults
 dependencies:
-  - python=3.11
-  - numpy
-  - matplotlib
-  - rasterio
-  - scikit-image
-  - scipy
-  - pyproj
-  - affine
-  - pillow
+  - "python>=3.11.14,<3.12"
   - tk
-  - jupyterlab
-  - ipykernel
+  - pip
+  - pip:
+      - numpy==2.4.6
+      - matplotlib==3.11.2
+      - rasterio==1.4.4
+      - scikit-image==0.26.0
+      - scipy==1.17.1
+      - pyproj==3.7.2
+      - affine==3.0.1
+      - Pillow
+      - jupyterlab
+      - ipykernel

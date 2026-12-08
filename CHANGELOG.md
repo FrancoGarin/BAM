@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0] — Security, performance and reproducibility update
+
+### Added and changed
+
+- Require Python 3.11.14 or later 3.11.x and check seven exact package versions. Optional synchronization defaults to disabled, uses binary packages and timeouts, and requires a kernel restart after installation attempts.
+- Added local raster metadata/resource preflight with explicit overrides and no automatic resizing.
+- Validate local raster filenames, output components and selected configuration values. Protect individual output files against accidental overwrites by default; preserve project CSV appending with string formula protection.
+- Replace repeated pairwise maximum-distance searches with Euclidean distance transforms; equally close plotted endpoints may differ.
+- Improve manual measurement validation.
+
+### Scientific and compatibility notes
+
+The developer reports reproduction of v1.0.0 results on the original paper dataset. This is not independent validation on all datasets. Stricter runtime, filenames and resource/output checks may reject earlier workflows. NoData/masks and complete dependency locking remain limitations. The source notebook was labeled v1.0.2 and dated November 18, 2026; publication uses v1.1.0, with executable code unchanged.
+
 ## [1.0.1] — Scientific accuracy and reliability update
 
 ### Added

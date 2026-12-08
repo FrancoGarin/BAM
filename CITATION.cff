@@ -4,7 +4,7 @@ message: If you use BAM, please cite the exact software release and the associat
   scientific article.
 title: Best-fit Assessment for Models (BAM)
 type: software
-version: 1.0.1
+version: 1.1.0
 repository-code: https://github.com/FrancoGarin/BAM
 license: GPL-3.0-only
 authors:

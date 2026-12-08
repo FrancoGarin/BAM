@@ -1,13 +1,13 @@
-# Direct runtime and notebook dependencies for BAM v1.0.1.
-# Exact versions for this release are unknown; this list is unpinned and untested.
-# Tkinter/Tk must be installed separately via Python/OS or Conda.
-numpy
-matplotlib
-rasterio
-scikit-image
-scipy
-pyproj
-affine
+# BAM v1.1.0: seven exact direct pins from notebook. Not a full lock.
+# Python >=3.11.14,<3.12; Tk must be installed separately.
+numpy==2.4.6
+matplotlib==3.11.2
+rasterio==1.4.4
+scikit-image==0.26.0
+scipy==1.17.1
+pyproj==3.7.2
+affine==3.0.1
+# Additional runtime and notebook tools, not pinned by notebook
 Pillow
 jupyterlab
 ipykernel

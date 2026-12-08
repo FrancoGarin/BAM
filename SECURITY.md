@@ -2,12 +2,12 @@
 
 ## Versions
 
-BAM v1.0.1 is a scientific accuracy and reliability update. It improves dependency checks and raster validation but is not a hardened release. BAM v1.0.0 is retained for historical reproducibility. Neither version should be deployed as an untrusted multi-user service. Prefer later validated releases when available.
+Prefer BAM v1.1.0 for its additional safeguards, when compatible with your research. v1.0.0 and v1.0.1 are retained for historical reproducibility. No release is a hardened service or guaranteed vulnerability-free.
 
 ## Reporting
 
-Use GitHub's private vulnerability reporting feature in the canonical repository if enabled. Otherwise contact the developer or corresponding author listed in `BAM.ipynb` privately. Do not post credentials, unpublished research data or sensitive file paths in public issues.
+Use GitHub private vulnerability reporting in the canonical repository if enabled. Otherwise contact the developer or corresponding author listed in `BAM.ipynb` privately. Do not post credentials, unpublished research data or sensitive paths in public issues.
 
-## Data handling
+## Data handling and safe use
 
-BAM runs in the user's Python/Jupyter environment and has no application-level account system. Input and output access depends on the host environment. Run locally or in an appropriately isolated environment, keep research files out of Git, and clear notebook outputs before committing. Setup Step 3 can contact package repositories to install missing dependencies without fixed versions; use a dedicated environment and restart the kernel after installation. Installation output and errors may contain local environment details; do not publish them without review. Use trusted input files, separate output directories and unique run identifiers because v1.0.1 does not prevent overwriting existing results.
+Run only trusted notebooks and local raster inputs in a dedicated environment. BAM has no application-level account system. RAM checks read local operating-system counters and do not implement telemetry. Optional package synchronization uses the configured pip indexes and can change indirect dependencies; it is disabled by default. Run all setup cells before analysis, restart after installation attempts and resolve dependency conflicts. Exact direct pins do not guarantee security or fully lock the environment. Keep the resource and overwrite safeguards enabled; output paths are not sandboxed and CSV files intentionally append. Clear all outputs before sharing notebooks; local paths and interpreter details can appear in printed output. Keep research data, generated files and credentials outside Git.
