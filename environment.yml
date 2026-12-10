@@ -1,5 +1,5 @@
-# Proposed environment based on notebook pins; not independently solved.
-name: bam-v1-1-0
+# BAM v1.2.0 environment specification based on notebook pins; a separate clean installation has not been independently verified.
+name: bam-v1-2-0
 channels:
   - conda-forge
   - nodefaults
