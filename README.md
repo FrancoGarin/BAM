@@ -71,6 +71,8 @@ Incomplete MASK does not compute spatial metrics; LEGACY can yield misleading re
 - Supervised by Sylvain J. Charbonnier (University of South Florida).
 - Contributors: Charles B. Connor (University of South Florida), Einat Lev and Samuel Krasnoff (Lamont-Doherty Earth Observatory, Columbia University), and Abani Patra (Tufts University).
 
+The institutional affiliations listed correspond to those associated with the original research and development of BAM and do not necessarily reflect the authors' current institutional affiliations.
+
 BAM is also available through the [Volcanology Infrastructure for Computational Tools and Resources (VICTOR)](https://victor.ldeo.columbia.edu/).
 
 ## Citation
